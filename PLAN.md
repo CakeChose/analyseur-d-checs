@@ -149,6 +149,10 @@ https://cakechose.github.io/analyseur-d-checs/**
   - carte « meilleur coup » s'il est différent : ce qu'il fait (`describeMove` : mat, menace de mat,
     promotion, roque, prise, fourchette, clouage, enfilade, attaque ou échec à la découverte, échec, attaque, mise à l'abri, défense,
     développement, centre, colonne ouverte, pion passé) ;
+  - coup de livre : nom de la variante atteinte, ce que fait le coup (comme pour les autres coups), et
+    « le moteur le trouve risqué : il préfère X » quand la théorie perd ≥ 7 points (gambits, Traxler) ;
+  - `describeMove` repère aussi une pièce que seul le roi défend (« vise le pion f7, défendu seulement
+    par le roi (2 pièces l'attaquent) ») ;
   - « Voir la suite » sur chaque carte (la ligne du moteur jouée sur l'échiquier comme une variante) ;
   - la liste complète des faits repliée sous « Détails ».
   - Phrases variées mais stables (choix selon la position). Limite : les erreurs purement

@@ -8,6 +8,8 @@ import type { TreeNode } from './tree';
 import { uciToSan } from './game';
 import { formatScore } from './engine';
 import { winPercent } from './winprob';
+import { openingName } from './openings';
+import { THRESHOLDS } from './analysis';
 
 const NAMES: Record<PieceSymbol, string> = {
   p: 'pion',
@@ -553,6 +555,23 @@ export function describeMove(fenBefore: string, move: Move): string {
       ? `attaque un pion adverse non défendu en ${target.square}`
       : `attaque ${article(target.type)}${NAMES[target.type]} adverse en ${target.square}`;
   }
+  // Vise une pièce que seul le roi défend (f7 / f2 en début de partie) : le roi ne peut pas reprendre
+  // si une deuxième pièce attaque aussi la case.
+  const weak = after
+    .board()
+    .flat()
+    .find(
+      (x) =>
+        x &&
+        x.color === them &&
+        x.type !== 'k' &&
+        after.attackers(x.square, me).includes(move.to) &&
+        after.attackers(x.square, them).every((d) => after.get(d)?.type === 'k'),
+    );
+  if (weak) {
+    const n = after.attackers(weak.square, me).length;
+    return `vise ${weak.type === 'p' ? 'le pion' : article(weak.type) + NAMES[weak.type]} ${weak.square}, défendu seulement par le roi${n > 1 ? ` (${n} pièces l'attaquent)` : ''}`;
+  }
   const wasHanging = hangingPieces(before, me);
   if (wasHanging.some((h) => h.sq === move.from)) return `met ${ton(p)}${NAMES[p]} à l'abri`;
   const stillHanging = new Set(hangingPieces(after, me).map((h) => h.sq));
@@ -603,9 +622,17 @@ export function coachText(node: TreeNode): { played: string; best?: { san: strin
   const seed = node.fen;
   let played: string;
   switch (review.classification) {
-    case 'book':
-      played = say(seed, 'Un coup connu de la théorie des ouvertures.', 'Coup de théorie : tu restes en terrain connu.');
+    case 'book': {
+      // L'idée du coup (comme pour les autres coups), l'ouverture atteinte, et l'avis du moteur
+      // quand la théorie joue un coup risqué (gambits, contre-attaques comme le Traxler).
+      const name = openingName(node.fen);
+      const short = name ? name.slice(name.indexOf(' ') + 1).split(': ').at(-1) : '';
+      played = `Coup de théorie${short ? ` (${short})` : ''} : ce coup ${desc}.`;
+      if (review.loss >= THRESHOLDS.good && bestSan && bestSan !== move.san && bestLine) {
+        played += ` Le moteur le trouve risqué : il préfère ${bestSan} (${formatScore(bestLine)}).`;
+      }
       break;
+    }
     case 'brilliant': {
       const reply = node.eval?.lines[0];
       // Ce que le coup abandonne sur la suite du moteur (4 demi-coups, après nos reprises) : pas le
