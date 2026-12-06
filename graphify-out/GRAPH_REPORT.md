@@ -1,17 +1,17 @@
-# Graph Report - analyseur-d-checs  (2026-11-27)
+# Graph Report - analyseur-d-checs  (2026-12-06)
 
 ## Corpus Check
-- 23 files · ~26,635 words
+- 23 files · ~26,811 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .webmanifest 1, .css 1)
 
 ## Summary
-- 399 nodes · 1041 edges · 13 communities (12 shown, 1 thin omitted)
+- 399 nodes · 1046 edges · 13 communities (12 shown, 1 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 5 edges (avg confidence: 0.85)
 - Token cost: 167,135 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `16535d2e`
+- Built from commit: `e8505088`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,22 +35,22 @@
 3. `explainMove()` - 23 edges
 4. `show()` - 23 edges
 5. `esc()` - 19 edges
-6. `coachText()` - 17 edges
+6. `coachText()` - 18 edges
 7. `renderProfile()` - 16 edges
 8. `describeMove()` - 15 edges
 9. `runAnalysis()` - 14 edges
-10. `Engine` - 13 edges
+10. `openingName()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `PositionEval` --references--> `EngineLine`  [EXTRACTED]
   src/analysis.ts → src/engine.ts
-- `winsMaterial()` --calls--> `fastLine()`  [EXTRACTED]
-  src/profile.ts → src/analysis.ts
+- `onlyGoodMove()` --calls--> `winPercent()`  [EXTRACTED]
+  src/analysis.ts → src/winprob.ts
 - `startPuzzles()` --calls--> `puzzlePosition()`  [EXTRACTED]
   src/main.ts → src/analysis.ts
-- `summarize()` --calls--> `puzzlePosition()`  [EXTRACTED]
-  src/profile.ts → src/analysis.ts
 - `analyseLive()` --calls--> `reviewMove()`  [EXTRACTED]
+  src/main.ts → src/analysis.ts
+- `load()` --calls--> `reviewGame()`  [EXTRACTED]
   src/main.ts → src/analysis.ts
 
 ## Import Cycles
@@ -60,12 +60,12 @@
 ## Communities (13 total, 1 thin omitted)
 
 ### Community 0 - "profile.ts"
-Cohesion: 0.08
-Nodes (38): GameAnalysis, THRESHOLDS, cacheAll(), cacheGet(), cacheKeys(), cachePut(), run(), summaryAll() (+30 more)
+Cohesion: 0.06
+Nodes (60): analyseGame(), Classification, fastLine(), gameAccuracy(), GameAnalysis, isRecapture(), isSacrifice(), LABELS (+52 more)
 
 ### Community 1 - "analysis.ts"
-Cohesion: 0.12
-Nodes (24): analyseGame(), evaluatePosition(), fastLine(), gameAccuracy(), isRecapture(), isSacrifice(), LABELS, markBook() (+16 more)
+Cohesion: 0.18
+Nodes (9): evaluatePosition(), AnalyseOptions, Engine, EngineLine, parseInfo(), evaluateNode(), goodAnswers(), analyseProfile() (+1 more)
 
 ### Community 2 - "Workflow de déploiement"
 Cohesion: 0.06
@@ -77,11 +77,11 @@ Nodes (24): dependencies, chess.js@^1.4.0, @lichess-org/chessground@^10.5.0, sto
 
 ### Community 4 - "main.ts"
 Cohesion: 0.06
-Nodes (60): Classification, drawGraph(), MARKED, chessComPlayerExists(), fetchChessCom(), fetchChessComStats(), fetchLichess(), OnlineGame (+52 more)
+Nodes (55): chessComPlayerExists(), fetchChessCom(), fetchChessComStats(), fetchLichess(), OnlineGame, SpeedStats, accById, BAD (+47 more)
 
 ### Community 5 - "tree.ts"
-Cohesion: 0.36
-Nodes (7): MoveReview, PositionEval, Fiche, buildTree(), findNode(), makeNode(), TreeNode
+Cohesion: 0.33
+Nodes (8): MoveReview, PositionEval, Fiche, buildTree(), findNode(), makeNode(), playMove(), TreeNode
 
 ### Community 6 - "problems.ts"
 Cohesion: 0.18
@@ -89,7 +89,7 @@ Nodes (24): profileCauses, profileMistakes, showView(), startPuzzleQueue(), exoK
 
 ### Community 7 - "explain.ts"
 Cohesion: 0.12
-Nodes (42): formatScore(), article(), cap(), CENTER, coachText(), colorName(), defenceRemoved(), describeGain() (+34 more)
+Nodes (41): formatScore(), article(), cap(), CENTER, coachText(), colorName(), defenceRemoved(), describeGain() (+33 more)
 
 ### Community 8 - "calibrate-accuracy.mjs"
 Cohesion: 0.10
@@ -101,11 +101,11 @@ Nodes (11): compilerOptions, isolatedModules, lib, module, moduleResolution, noE
 
 ### Community 10 - "openings-view.ts"
 Cohesion: 0.10
-Nodes (24): board, current, go, profileName, root, CatalogueLine, loadCatalogue(), familyIndex() (+16 more)
+Nodes (23): board, current, go, profileName, root, CatalogueLine, loadCatalogue(), familyIndex() (+15 more)
 
 ### Community 11 - "openings-view.ts"
 Cohesion: 0.10
-Nodes (54): gameId(), analyseLive(), applyAnalysis(), choosePromotion(), clearEngine(), finishAnalysis(), importDialog(), isBookNode() (+46 more)
+Nodes (53): gameId(), analyseLive(), applyAnalysis(), choosePromotion(), clearEngine(), finishAnalysis(), importDialog(), isBookNode() (+45 more)
 
 ## Knowledge Gaps
 - **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -113,17 +113,17 @@ Nodes (54): gameId(), analyseLive(), applyAnalysis(), choosePromotion(), clearEn
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `chess.js` connect `Dépendances npm` to `profile.ts`, `analysis.ts`, `main.ts`, `tree.ts`, `explain.ts`, `calibrate-accuracy.mjs`, `openings-view.ts`?**
-  _High betweenness centrality (0.180) - this node is a cross-community bridge._
+- **Why does `chess.js` connect `Dépendances npm` to `profile.ts`, `main.ts`, `tree.ts`, `explain.ts`, `calibrate-accuracy.mjs`, `openings-view.ts`?**
+  _High betweenness centrality (0.179) - this node is a cross-community bridge._
 - **Should `profile.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08246225319396051 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.061072261072261075 - nodes in this community are weakly interconnected._
 - **Why does `@lichess-org/chessground` connect `Dépendances npm` to `openings-view.ts`, `main.ts`?**
   _High betweenness centrality (0.029) - this node is a cross-community bridge._
-- **Should `analysis.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12121212121212122 - nodes in this community are weakly interconnected._
-- **Why does `Engine` connect `analysis.ts` to `profile.ts`, `openings-view.ts`, `main.ts`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Should `Workflow de déploiement` be split into smaller, more focused modules?**
   _Cohesion score 0.0625 - nodes in this community are weakly interconnected._
+- **Why does `Engine` connect `analysis.ts` to `profile.ts`, `openings-view.ts`, `main.ts`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Should `Dépendances npm` be split into smaller, more focused modules?**
   _Cohesion score 0.08465608465608465 - nodes in this community are weakly interconnected._
+- **Should `main.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.06352087114337568 - nodes in this community are weakly interconnected._
