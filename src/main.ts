@@ -1040,7 +1040,7 @@ const linkOf = (pgn: string) => pgn.match(/\[Link "([^"]+)"\]/)?.[1] ?? '';
 
 /** Les parties sont gardées 1 h dans le navigateur pour ne pas interroger chess.com à chaque visite. */
 async function loadGames(user: string, speeds: string[], force = false): Promise<OnlineGame[]> {
-  const key = `parties-cadences-v2:${user.toLowerCase()}`;
+  const key = `parties-cadences-v3:${user.toLowerCase()}`; // v3 : liens numériques chess.com (voir fetchChessCom)
   try {
     const cached = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (!force && cached && Date.now() - cached.at < 3600_000) {

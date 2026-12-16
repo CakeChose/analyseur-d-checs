@@ -18,7 +18,7 @@ import { Engine } from './engine';
 import { discoveredAttack, forkTargets, mateFor, netCaptures, pinByMove, playLine, skewerByMove } from './explain';
 import { gameId, parsePgn, type Game } from './game';
 import { fetchChessCom } from './import';
-import { cacheAll, cacheGet, cacheKeys, cachePut, summaryAll, summaryKey, summaryPutMany } from './cache';
+import { cacheAll, cacheDelete, cacheGet, cacheKeys, cachePut, summaryAll, summaryKey, summaryPutMany } from './cache';
 import { openingName } from './openings';
 
 // ---------------------------------------------------------------------------
@@ -493,7 +493,20 @@ export async function analyseProfile(
     } catch {
       continue;
     }
-    const existing = await cacheGet<Fiche>(gameId(game));
+    const id = gameId(game);
+    let existing = await cacheGet<Fiche>(id);
+    if (g.uuidLink) {
+      // Analyse enregistrée sous le lien UUID de chess.com : on la range sous le lien numérique
+      // (sans doublon : la plus profonde des deux reste).
+      const old = await cacheGet<Fiche>(g.uuidLink);
+      if (isFiche(old)) {
+        if (!existing || existing.depth < old.depth) {
+          existing = { ...old, id, pgn: g.pgn };
+          await cachePut(id, existing);
+        }
+        await cacheDelete(g.uuidLink);
+      }
+    }
     if (!existing || existing.depth < depth) todo.push({ game, pgn: g.pgn });
   }
   const total = online.length;

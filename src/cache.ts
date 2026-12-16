@@ -67,6 +67,14 @@ export const cachePut = (key: string, value: unknown) => {
     return s.put(value, key);
   });
 };
+/** Efface une fiche et ses résumés. */
+export const cacheDelete = (key: string) => {
+  for (const k of memory?.keys() ?? []) if (k.startsWith(`${key}|`)) memory!.delete(k);
+  return run('readwrite', (s, tx) => {
+    tx.objectStore(SUMMARIES).delete(summaryRange(key));
+    return s.delete(key);
+  });
+};
 export const cacheAll = async <T>() => (await run<T[]>('readonly', (s) => s.getAll())) ?? [];
 export const cacheKeys = async () => (await run<string[]>('readonly', (s) => s.getAllKeys() as IDBRequest)) ?? [];
 

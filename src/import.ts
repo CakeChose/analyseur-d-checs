@@ -15,6 +15,8 @@ export interface OnlineGame {
   /** Précision calculée par chess.com (seulement si la partie a été revue sur chess.com). */
   accuracies?: { white: number; black: number };
   pgn: string;
+  /** Lien UUID que chess.com met dans le PGN depuis fin 2026 : des analyses ont pu être enregistrées sous ce lien. */
+  uuidLink?: string;
 }
 
 const MAX = 20;
@@ -98,6 +100,7 @@ export async function fetchChessCom(user: string, max = MAX, speeds?: string[], 
       }
       const r = (x: string) => (x === 'win' ? 1 : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(x) ? 0.5 : 0);
       const w = r(g.white.result);
+      const link = g.pgn.match(/\[Link "([^"]*)"\]/)?.[1];
       games.push({
         white: g.white.username,
         black: g.black.username,
@@ -110,6 +113,7 @@ export async function fetchChessCom(user: string, max = MAX, speeds?: string[], 
         // Fin 2026, chess.com a remplacé le numéro de la partie par un UUID dans le [Link] du PGN :
         // on remet le lien numérique (`url`), qui identifie les parties déjà analysées et les exports.
         pgn: g.url ? g.pgn.replace(/\[Link "[^"]*"\]/, `[Link "${g.url}"]`) : g.pgn,
+        uuidLink: g.url && link && link !== g.url ? link : undefined,
       });
     }
   }
