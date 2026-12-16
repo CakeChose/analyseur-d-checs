@@ -9,6 +9,7 @@ graphify-out/.graphify_build_state.json
 graphify-out/.graphify_partition_cache.json
 graphify-out/.graphify_labels.pending.json
 graphify-out/.graphify_labels.json.sig
+graphify-out/.graphify_analysis.json
 graphify-out/20*/
 
 # moteur copié depuis node_modules par scripts/copy-stockfish.mjs
