@@ -1,1 +1,15 @@
-{"0": "Profil et cache", "1": "Moteur et classification des coups", "2": "Workflow de déploiement", "3": "Dépendances npm", "4": "Écran du profil", "5": "Arbre des coups", "6": "Problèmes et exercices", "7": "Commentaires du coach", "8": "Calibrage de la précision", "9": "Config TypeScript", "10": "Ouvertures", "11": "Interface principale (main.ts)", "16": "Mode hors ligne (service worker)"}
+{
+  "0": "Profil et cache",
+  "1": "Moteur et classification des coups",
+  "2": "Workflow de déploiement",
+  "3": "Dépendances npm",
+  "4": "Écran du profil",
+  "5": "Arbre des coups",
+  "6": "Problèmes et exercices",
+  "7": "Commentaires du coach",
+  "8": "Calibrage de la précision",
+  "9": "Config TypeScript",
+  "10": "Ouvertures",
+  "11": "Interface principale (main.ts)",
+  "16": "Mode hors ligne (service worker)"
+}
