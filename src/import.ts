@@ -107,7 +107,9 @@ export async function fetchChessCom(user: string, max = MAX, speeds?: string[], 
         date: new Date(g.end_time * 1000),
         speed: g.time_class,
         accuracies: g.accuracies,
-        pgn: g.pgn,
+        // Fin 2026, chess.com a remplacé le numéro de la partie par un UUID dans le [Link] du PGN :
+        // on remet le lien numérique (`url`), qui identifie les parties déjà analysées et les exports.
+        pgn: g.url ? g.pgn.replace(/\[Link "[^"]*"\]/, `[Link "${g.url}"]`) : g.pgn,
       });
     }
   }
