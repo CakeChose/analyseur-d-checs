@@ -1,4 +1,4 @@
-import { Chess, type Color, type Move, type PieceSymbol } from 'chess.js';
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js';
 import type { Engine, EngineLine } from './engine';
 import type { Game } from './game';
 import { winPercent } from './winprob';
@@ -193,15 +193,75 @@ export function fastLine(fen: string, uci: string[]): { color: Color; captured?:
 }
 
 /**
+ * Cases des pièces du camp au trait déjà perdues dans `fen` : en prise (attaquées et non défendues,
+ * ou par une pièce de moindre valeur) et sans case sûre où fuir.
+ * shortcut: une pièce piégée mais pas encore attaquée n'est pas vue ; il faudrait l'avis du moteur sans notre coup.
+ */
+function trappedSquares(fen: string): Set<string> {
+  const chess = new Chess(fen);
+  const us = chess.turn();
+  const them = us === 'w' ? 'b' : 'w';
+  const cheapest = (sq: Square) => Math.min(...chess.attackers(sq, them).map((a) => VALUES[chess.get(a)!.type]));
+  const out = new Set<string>();
+  for (const p of chess.board().flat()) {
+    if (!p || p.color !== us || p.type === 'k' || !chess.attackers(p.square, them).length) continue;
+    if (chess.attackers(p.square, us).length && cheapest(p.square) >= VALUES[p.type]) continue;
+    const defended = (sq: Square) => chess.attackers(sq, us).some((a) => a !== p.square);
+    const escapes = chess.moves({ square: p.square, verbose: true }).some(
+      (m) =>
+        (m.captured && VALUES[m.captured] >= VALUES[p.type]) ||
+        !chess.attackers(m.to, them).length ||
+        (defended(m.to) && cheapest(m.to) >= VALUES[p.type]),
+    );
+    if (!escapes) out.add(p.square);
+  }
+  return out;
+}
+
+/**
+ * Pour chaque demi-coup de la ligne : si l'adversaire y prend une pièce de `color`,
+ * la case où cette pièce se trouvait au début de la ligne (on suit nos pièces qui bougent).
+ */
+function ourLosses(fen: string, uci: string[], color: Color): (string | undefined)[] {
+  const origin = new Map<string, string>(); // case actuelle d'une pièce qui a bougé → case de départ
+  return fastLine(fen, uci).map((x, i) => {
+    const from = uci[i].slice(0, 2);
+    const to = uci[i].slice(2, 4);
+    if (x.color === color) {
+      origin.set(to, origin.get(from) ?? from);
+      origin.delete(from);
+      return undefined;
+    }
+    return x.captured ? (origin.get(to) ?? to) : undefined;
+  });
+}
+
+/**
  * Le coup sacrifie-t-il du matériel ? On rejoue la suite prévue par le moteur
  * et on regarde le bilan matériel après chacun de nos coups suivants
  * (donc après les reprises éventuelles) : s'il baisse d'au moins N pions, c'est un sacrifice.
+ * Une pièce déjà perdue avant le coup ne compte pas : la donner n'est pas un sacrifice.
+ * Elle l'est si elle est piégée, ou si le moteur la voyait déjà tomber dans la suite prévue
+ * après notre coup précédent (`earlier`, depuis `previousMove.before`) sans que ce soit la pièce jouée.
  */
-function isSacrifice(move: Move, after: PositionEval): boolean {
+function isSacrifice(move: Move, after: PositionEval, previousMove?: Move, earlier?: PositionEval): boolean {
   const sign = move.color === 'w' ? 1 : -1;
-  const line = fastLine(move.before, [toUci(move), ...(after.lines[0]?.pv ?? []).slice(0, 4)]);
+  const uci = [toUci(move), ...(after.lines[0]?.pv ?? []).slice(0, 4)];
+  const line = fastLine(move.before, uci);
+  const doomed = trappedSquares(move.before);
+  if (previousMove && earlier?.lines[0]) {
+    for (const sq of ourLosses(previousMove.before, earlier.lines[0].pv, move.color)) {
+      if (sq && sq !== move.from) doomed.add(sq);
+    }
+  }
+  const losses = ourLosses(move.before, uci, move.color);
+  let excused = 0;
+  const balance = line.map((x, i) => {
+    if (losses[i] && doomed.has(losses[i])) excused += VALUES[x.captured!];
+    return x.delta * sign + excused;
+  });
   // Demi-coups pairs (0, 2, 4) = nos coups : on mesure après notre reprise éventuelle.
-  const worst = Math.min(...line.filter((_, i) => i % 2 === 0).map((x) => x.delta * sign));
+  const worst = Math.min(...balance.filter((_, i) => i % 2 === 0));
   return -worst >= THRESHOLDS.brilliantSacrifice;
 }
 
@@ -240,6 +300,8 @@ export function reviewMove(
   after: PositionEval,
   previous: MoveReview | undefined,
   previousMove?: Move,
+  /** Position d'avant `previousMove` (pour savoir quelles pièces étaient déjà perdues). */
+  earlier?: PositionEval,
 ): MoveReview {
   const white = move.color === 'w';
   const pov = (w: number) => (white ? w : 100 - w);
@@ -261,7 +323,7 @@ export function reviewMove(
   else classification = 'blunder';
 
   if (loss < T.excellent) {
-    if (isSacrifice(move, after) && winBefore < T.alreadyWinning && winAfter >= 50) {
+    if (isSacrifice(move, after, previousMove, earlier) && winBefore < T.alreadyWinning && winAfter >= 50) {
       classification = 'brilliant';
     } else if (isBest && onlyGoodMove(before, white) && !isRecapture(move, previousMove)) {
       classification = 'great';
@@ -288,7 +350,7 @@ function markBook(game: Game, moves: MoveReview[], i: number) {
 export function reviewGame(game: Game, positions: PositionEval[], depth: number): GameAnalysis {
   const moves: MoveReview[] = [];
   game.moves.forEach((move, i) => {
-    moves.push(reviewMove(move, positions[i], positions[i + 1], moves[i - 1], game.moves[i - 1]));
+    moves.push(reviewMove(move, positions[i], positions[i + 1], moves[i - 1], game.moves[i - 1], positions[i - 1]));
     markBook(game, moves, i);
   });
   return { depth, positions, moves, accuracy: gameAccuracy(positions.map((p) => p.win)) };
@@ -319,7 +381,7 @@ export async function analyseGame(
       positions.push(evals[positions.length]!);
       const i = positions.length - 1;
       if (i > 0) {
-        moves.push(reviewMove(game.moves[i - 1], positions[i - 1], positions[i], moves[i - 2], game.moves[i - 2]));
+        moves.push(reviewMove(game.moves[i - 1], positions[i - 1], positions[i], moves[i - 2], game.moves[i - 2], positions[i - 2]));
         markBook(game, moves, i - 1);
       }
     }
