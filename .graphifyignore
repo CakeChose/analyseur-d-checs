@@ -8,3 +8,6 @@ index.html
 README.md
 # Icônes de l'appli : images, analysées par une IA sinon
 *.png
+# Exports de profils (centaines de Mo de JSON) et lien local : hors code
+Analyses/
+lien du site.txt
