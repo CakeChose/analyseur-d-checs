@@ -1087,10 +1087,8 @@ button.primary {
   border-radius: 10px;
   padding: 8px;
 }
-.games-panel summary {
+.games-speed {
   font-weight: 600;
-  padding: 4px;
-  cursor: pointer;
 }
 .games-list {
   list-style: none;

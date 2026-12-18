@@ -987,8 +987,6 @@ export function showView(view: View) {
   if (view !== 'ouvertures') stopTraining();
   $('go-profile').hidden = $('switch-profile').hidden = view === 'accueil';
   document.body.dataset.view = view;
-  // Téléphone : sur une partie, la liste se replie pour garder l'échiquier en haut.
-  if (matchMedia('(max-width: 760px)').matches) $<HTMLDetailsElement>('games-panel').open = view === 'profil';
   if (view === 'profil') refreshProfile();
   if (view === 'accueil') $<HTMLInputElement>('home-user').value = profileName;
 }
@@ -1069,10 +1067,22 @@ function resultFor(g: OnlineGame): 'win' | 'loss' | 'draw' {
   return (g.result === '1-0') === white ? 'win' : 'loss';
 }
 
+/** Parties affichées dans la liste : une cadence, ou les 50 dernières toutes cadences confondues. */
+let shownGames: OnlineGame[] = [];
+
 function renderGamesList() {
   const u = profileName.toLowerCase();
   const cur = game ? gameId(game) : '';
-  $('games-list').innerHTML = listGames
+  const select = $<HTMLSelectElement>('games-speed');
+  const speed = select.value;
+  // On a les 50 dernières de chaque cadence : les 50 plus récentes de l'ensemble sont forcément dedans.
+  select.innerHTML = ['', ...SPEED_ORDER.filter((sp) => listGames.some((g) => g.speed === sp))]
+    .map((sp) => `<option value="${sp}" ${sp === speed ? 'selected' : ''}>${sp ? SPEEDS[sp] : 'Dernières parties'}</option>`)
+    .join('');
+  shownGames = speed
+    ? listGames.filter((g) => g.speed === speed)
+    : [...listGames].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 50);
+  $('games-list').innerHTML = shownGames
     .map((g, i) => {
       const white = g.white.toLowerCase() === u;
       const opp = white ? g.black : g.white;
@@ -1093,8 +1103,9 @@ const RESULT_LABEL = { win: 'Victoire', loss: 'Défaite', draw: 'Nulle' };
 $('games-list').addEventListener('click', async (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-gi]');
   if (!b) return;
-  openListGame(listGames[Number(b.dataset.gi)]);
+  openListGame(shownGames[Number(b.dataset.gi)]);
 });
+$('games-speed').addEventListener('change', renderGamesList);
 
 /** Ouvre une partie de la liste : déjà analysée si possible, sinon telle quelle. */
 async function openListGame(g: OnlineGame) {

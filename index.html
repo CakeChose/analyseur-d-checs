@@ -81,11 +81,13 @@
     <div id="layout" class="layout">
       <!-- Colonne de gauche commune au profil et à la vue d'une partie -->
       <aside class="games-col">
-        <details id="games-panel" class="games-panel" open>
-          <summary>Dernières parties</summary>
+        <section class="games-panel">
+          <select id="games-speed" class="games-speed" aria-label="Parties à afficher">
+            <option value="">Dernières parties</option>
+          </select>
           <p id="games-status" class="muted"></p>
           <ul id="games-list" class="games-list"></ul>
-        </details>
+        </section>
       </aside>
 
       <!-- Page profil : statistiques à lire au milieu, à travailler à droite -->
